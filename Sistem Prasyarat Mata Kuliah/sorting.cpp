@@ -1,15 +1,13 @@
 #include "matakuliah.h"
 #include <iomanip>
 
-// Return true kalau a harus di depan b
 bool compareMultiKey(const MataKuliah& a, const MataKuliah& b) {
     if (a.semester != b.semester) {
-        return a.semester < b.semester; // Utama: Semester kecil ke besar
+        return a.semester < b.semester;
     }
-    return a.sks < b.sks; // Tie-breaker: SKS kecil ke besar
+    return a.sks < b.sks;
 }
 
-// 1. INSERTION SORT (Multi-Key: Semester -> SKS)
 void insertionSortMultiKey(vector<MataKuliah>& data) {
     int n = data.size();
     for (int i = 1; i < n; i++) {
@@ -23,7 +21,6 @@ void insertionSortMultiKey(vector<MataKuliah>& data) {
     }
 }
 
-// 2. MERGE SORT (Multi-Key: Semester -> SKS)
 void merge(vector<MataKuliah>& data, int left, int mid, int right) {
     int n1 = mid - left + 1;
     int n2 = right - mid;
@@ -65,7 +62,6 @@ void mergeSortMultiKey(vector<MataKuliah>& data, int left, int right) {
     }
 }
 
-// 3. SORT BY KODE (Untuk Binary Search)
 void sortKodeForBinarySearch(vector<MataKuliah>& data) {
     int n = data.size();
     for (int i = 1; i < n; i++) {
@@ -106,8 +102,6 @@ void cetakData(const vector<MataKuliah>& data) {
     cout << endl;
 }
 
-// Menu sorting: dipanggil dari main.cpp (menu 5).
-// Yang diurutkan salinan data, jadi urutan data asli tidak berubah.
 void menuSorting(vector<MataKuliah>& data) {
     int pil;
     do {
