@@ -1,46 +1,60 @@
 #ifndef MATAKULIAH_H
 #define MATAKULIAH_H
 
-#include <iostream>
 #include <string>
 #include <vector>
-using namespace std;
+#include <QWidget>
+#include <QString>
 
-// Satu mata kuliah
+class QTableWidget;
+class QPushButton;
+class QLabel;
+
 struct MataKuliah {
-    string kode;
-    string nama;
+    std::string kode;
+    std::string nama;
     int sks;
     int semester;
-    vector<string> prasyarat;   // daftar kode prasyarat
+    std::vector<std::string> prasyarat;  
 };
 
-// data awal 
-vector<MataKuliah> dataAwal();
+std::vector<MataKuliah> dataAwal();
 
-// input
-int bacaAngka(const string& pesan);
-string bacaTeks(const string& pesan);
-
-// validasi
-int cariIndeksKode(const vector<MataKuliah>& data, const string& kode);
-bool kodeSudahAda(const vector<MataKuliah>& data, const string& kode);
+int  cariIndeksKode(const std::vector<MataKuliah>& data, const std::string& kode);
+bool kodeSudahAda(const std::vector<MataKuliah>& data, const std::string& kode);
 bool sksValid(int sks);
 bool semesterValid(int smt);
-bool prasyaratValid(const vector<MataKuliah>& data, const vector<string>& pr);
+bool prasyaratValid(const std::vector<MataKuliah>& data,
+                    const std::vector<std::string>& pr,
+                    QString* pesan = nullptr);
 
-//tampilkan
-void tampilkanSatu(const MataKuliah& mk);
-void tampilkanSemua(const vector<MataKuliah>& data);
+class MataKuliahTab : public QWidget {
+    Q_OBJECT
 
-// tambah / edit / hapus 
-void tambahMK(vector<MataKuliah>& data);
-void editMK(vector<MataKuliah>& data);
-void hapusMK(vector<MataKuliah>& data);
+public:
+    explicit MataKuliahTab(std::vector<MataKuliah>* dataRef, QWidget* parent = nullptr);
 
-// fitur tambahan
-void menuSorting(vector<MataKuliah>& data);
-void menuSearching(vector<MataKuliah>& data);
-void menuGraph(vector<MataKuliah>& data);
+    void refreshTabel();
+
+signals:
+    void dataBerubah();   
+
+private slots:
+    void onTambah();
+    void onEdit();
+    void onHapus();
+
+private:
+    void setupUI();
+    int  barisTerpilih() const;
+
+    std::vector<MataKuliah>* data;
+
+    QTableWidget* tabel;
+    QPushButton*  btnTambah;
+    QPushButton*  btnEdit;
+    QPushButton*  btnHapus;
+    QLabel*       labelJumlah;
+};
 
 #endif
