@@ -29,7 +29,22 @@ std::vector<MataKuliah> dataAwal() {
         {"IF304", "Statistika",                     3, 3, {"IF103"}},
         {"IF401", "Analisis Algoritma",             3, 4, {"IF301"}},
         {"IF402", "Jaringan Komputer",              3, 4, {"IF303"}},
-        {"IF403", "Rekayasa Perangkat Lunak",       3, 4, {"IF302"}}
+        {"IF403", "Rekayasa Perangkat Lunak",       3, 4, {"IF302"}},
+        {"IF205", "Pemrograman Web",                3, 2, {"IF101"}},
+        {"IF305", "Analisis dan Desain Sistem",     3, 3, {"IF202"}},
+        {"IF306", "Organisasi dan Arsitektur Komputer", 3, 3, {"IF204"}},
+        {"IF501", "Kecerdasan Buatan",              3, 5, {"IF301"}},
+        {"IF502", "Pemrograman Mobile",             3, 5, {"IF302"}},
+        {"IF503", "Keamanan Informasi",             3, 5, {"IF402"}},
+        {"IF504", "Data Mining",                    3, 5, {"IF202", "IF304"}},
+        {"IF505", "Interaksi Manusia dan Komputer", 2, 5, {"IF403"}},
+        {"IF601", "Machine Learning",               3, 6, {"IF501"}},
+        {"IF602", "Komputasi Awan",                 3, 6, {"IF402"}},
+        {"IF603", "Pengujian Perangkat Lunak",      3, 6, {"IF403"}},
+        {"IF604", "Sistem Terdistribusi",           3, 6, {"IF402"}},
+        {"IF701", "Metodologi Penelitian",          2, 7, {"IF304"}},
+        {"IF702", "Kerja Praktik",                  2, 7, {"IF403"}},
+        {"IF801", "Skripsi",                        6, 8, {"IF701"}}
     };
 }
 
@@ -87,7 +102,6 @@ namespace {
 
 class FormMK : public QDialog {
 public:
-    
     FormMK(const std::vector<MataKuliah>& data, const MataKuliah* awal, QWidget* parent)
         : QDialog(parent), dataRef(data), modeEdit(awal != nullptr) {
         setWindowTitle(modeEdit ? "Edit Mata Kuliah" : "Tambah Mata Kuliah");
@@ -104,7 +118,7 @@ public:
 
         if (modeEdit) {
             inKode->setText(QString::fromStdString(awal->kode));
-            inKode->setReadOnly(true);   
+            inKode->setReadOnly(true);   // kode tidak bisa diubah
             inNama->setText(QString::fromStdString(awal->nama));
             inSks->setValue(awal->sks);
             inSmt->setValue(awal->semester);
@@ -154,7 +168,7 @@ public:
         } else if (!semesterValid(mk.semester)) {
             err = "Semester harus 1 sampai 8.";
         } else if (!prasyaratValid(dataRef, mk.prasyarat, &err)) {
-
+            // err sudah terisi
         } else {
             for (const std::string& p : mk.prasyarat) {
                 if (p == mk.kode) {
@@ -237,7 +251,7 @@ void MataKuliahTab::refreshTabel() {
 }
 
 int MataKuliahTab::barisTerpilih() const {
-    return tabel->currentRow();  
+    return tabel->currentRow();   
 }
 
 void MataKuliahTab::onTambah() {
