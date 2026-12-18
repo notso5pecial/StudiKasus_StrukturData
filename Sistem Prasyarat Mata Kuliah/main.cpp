@@ -1,33 +1,40 @@
+#include <QApplication>
+#include <QLabel>
+#include <QMainWindow>
+#include <QTabWidget>
+#include <vector>
+
 #include "matakuliah.h"
+#include "sorttab.h"
+#include "searchtab.h"
 
-int main() {
-    vector<MataKuliah> data = dataAwal();
-    int pilihan;
+int main(int argc, char* argv[]) {
+    QApplication app(argc, argv);
 
-    do {
-        cout << "\n===== SISTEM PRASYARAT MATA KULIAH =====\n";
-        cout << "1. Tampilkan semua mata kuliah\n";
-        cout << "2. Tambah mata kuliah\n";
-        cout << "3. Edit mata kuliah\n";
-        cout << "4. Hapus mata kuliah\n";
-        cout << "5. Sorting\n";
-        cout << "6. Searching\n";
-        cout << "7. Graph dan validasi prasyarat\n";
-        cout << "0. Keluar\n";
-        pilihan = bacaAngka("Pilih menu: ");
+    std::vector<MataKuliah> data = dataAwal();
 
-        switch (pilihan) {
-            case 1: tampilkanSemua(data); break;
-            case 2: tambahMK(data);       break;
-            case 3: editMK(data);         break;
-            case 4: hapusMK(data);        break;
-            case 5: menuSorting(data);    break;
-            case 6: menuSearching(data);  break;
-            case 7: menuGraph(data);      break;
-            case 0: cout << "Terima kasih.\n"; break;
-            default: cout << "Menu tidak valid.\n";
-        }
-    } while (pilihan != 0);
+    QMainWindow window;
+    window.setWindowTitle("Sistem Prasyarat Mata Kuliah");
+    window.resize(1000, 600);
 
-    return 0;
+    QTabWidget* tabs = new QTabWidget(&window);
+
+    MataKuliahTab* tabData   = new MataKuliahTab(&data);
+    SortTab*       tabSort   = new SortTab(&data);
+    SearchTab*     tabSearch = new SearchTab(&data);
+
+    QLabel* tabGraph = new QLabel("Graph dan validasi prasyarat (belum dibuat versi Qt)");
+    tabGraph->setAlignment(Qt::AlignCenter);
+
+    tabs->addTab(tabData,   "Mata Kuliah");
+    tabs->addTab(tabSort,   "Sorting");
+    tabs->addTab(tabSearch, "Searching");
+    tabs->addTab(tabGraph,  "Graph");
+
+    QObject::connect(tabData, &MataKuliahTab::dataBerubah, tabSort, &SortTab::refreshData);
+
+    window.setCentralWidget(tabs);
+    window.show();
+
+    return app.exec();
 }
