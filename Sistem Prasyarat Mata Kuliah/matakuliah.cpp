@@ -1,7 +1,19 @@
-#include "matakuliah.h"   
-#include <sstream>       
+#include "matakuliah.h"
 
-vector<MataKuliah> dataAwal() {
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QTableWidget>
+#include <QVBoxLayout>
+
+std::vector<MataKuliah> dataAwal() {
     return {
         {"IF101", "Algoritma dan Pemrograman",      3, 1, {}},
         {"IF102", "Matematika Diskrit",             3, 1, {}},
@@ -21,36 +33,14 @@ vector<MataKuliah> dataAwal() {
     };
 }
 
-int bacaAngka(const string& pesan) {
-    int x;
-    while (true) {
-        cout << pesan;
-        if (cin >> x) {              
-            cin.ignore(1000, '\n');  
-            return x;
-        }
-        cin.clear();                 
-        cin.ignore(1000, '\n');     
-        cout << "Input harus angka, coba lagi.\n";
-    }
-}
-
-string bacaTeks(const string& pesan) {
-    string s;
-    cout << pesan;
-    getline(cin, s);
-    return s;
-}
-
-//  VALIDASI
-int cariIndeksKode(const vector<MataKuliah>& data, const string& kode) {
-    for (int i = 0; i < (int)data.size(); i++) {
+int cariIndeksKode(const std::vector<MataKuliah>& data, const std::string& kode) {
+    for (int i = 0; i < static_cast<int>(data.size()); i++) {
         if (data[i].kode == kode) return i;
     }
     return -1;
 }
 
-bool kodeSudahAda(const vector<MataKuliah>& data, const string& kode) {
+bool kodeSudahAda(const std::vector<MataKuliah>& data, const std::string& kode) {
     return cariIndeksKode(data, kode) != -1;
 }
 
@@ -58,162 +48,248 @@ bool sksValid(int sks)      { return sks >= 1 && sks <= 6; }
 
 bool semesterValid(int smt) { return smt >= 1 && smt <= 8; }
 
-bool prasyaratValid(const vector<MataKuliah>& data, const vector<string>& pr) {
-    for (const string& p : pr) {
+bool prasyaratValid(const std::vector<MataKuliah>& data,
+                    const std::vector<std::string>& pr,
+                    QString* pesan) {
+    for (const std::string& p : pr) {
         if (!kodeSudahAda(data, p)) {
-            cout << "Prasyarat " << p << " tidak ada di daftar mata kuliah.\n";
+            if (pesan)
+                *pesan = QString("Prasyarat %1 tidak ada di daftar mata kuliah.")
+                             .arg(QString::fromStdString(p));
             return false;
         }
     }
     return true;
 }
 
-//  TAMPILAN
-static string gabungPrasyarat(const vector<string>& pr) {
+static QString gabungPrasyarat(const std::vector<std::string>& pr) {
     if (pr.empty()) return "-";
-    string hasil;
+    QString hasil;
     for (size_t i = 0; i < pr.size(); i++) {
-        if (i > 0) hasil += ", ";   // koma hanya di antara item
-        hasil += pr[i];
+        if (i > 0) hasil += ", ";   
+        hasil += QString::fromStdString(pr[i]);
     }
     return hasil;
 }
 
-void tampilkanSatu(const MataKuliah& mk) {
-    cout << mk.kode << " | " << mk.nama
-         << " | " << mk.sks << " SKS"
-         << " | Smt " << mk.semester
-         << " | Prasyarat: " << gabungPrasyarat(mk.prasyarat) << "\n";
-}
-
-void tampilkanSemua(const vector<MataKuliah>& data) {
-    if (data.empty()) {
-        cout << "Data kosong.\n";
-        return;
-    }
-    cout << "\n=== DAFTAR MATA KULIAH (" << data.size() << ") ===\n";
-    for (const MataKuliah& mk : data) {
-        tampilkanSatu(mk);
-    }
-}
-
-//  INPUT PRASYARAT
-static vector<string> bacaPrasyarat() {
-    string baris = bacaTeks("Prasyarat (pisah spasi, ketik - jika tidak ada): ");
-    stringstream ss(baris);
-    vector<string> hasil;
-    string kode;
-    while (ss >> kode) {            
-        if (kode != "-") hasil.push_back(kode);
+static std::vector<std::string> parsePrasyarat(const QString& teks) {
+    std::vector<std::string> hasil;
+    QString bersih = teks;
+    bersih.replace(',', ' ');
+    const QStringList bagian = bersih.split(' ', Qt::SkipEmptyParts);
+    for (const QString& b : bagian) {
+        if (b != "-") hasil.push_back(b.trimmed().toStdString());
     }
     return hasil;
 }
-//  TAMBAH MK
-void tambahMK(vector<MataKuliah>& data) {
-    MataKuliah mk;
 
-    mk.kode = bacaTeks("Kode MK: ");
-    if (mk.kode.empty()) {
-        cout << "Kode tidak boleh kosong.\n";
-        return;
-    }
-    if (kodeSudahAda(data, mk.kode)) {      // cegah kode ganda
-        cout << "Kode " << mk.kode << " sudah ada.\n";
-        return;
-    }
+namespace {
 
-    mk.nama = bacaTeks("Nama MK: ");
-    if (mk.nama.empty()) {
-        cout << "Nama tidak boleh kosong.\n";
-        return;
-    }
+class FormMK : public QDialog {
+public:
+    
+    FormMK(const std::vector<MataKuliah>& data, const MataKuliah* awal, QWidget* parent)
+        : QDialog(parent), dataRef(data), modeEdit(awal != nullptr) {
+        setWindowTitle(modeEdit ? "Edit Mata Kuliah" : "Tambah Mata Kuliah");
+        setMinimumWidth(380);
 
-    mk.sks = bacaAngka("SKS (1-6): ");
-    if (!sksValid(mk.sks)) {
-        cout << "SKS harus 1 sampai 6.\n";
-        return;
-    }
+        inKode = new QLineEdit(this);
+        inNama = new QLineEdit(this);
+        inSks = new QSpinBox(this);
+        inSks->setRange(1, 6);
+        inSmt = new QSpinBox(this);
+        inSmt->setRange(1, 8);
+        inPrasyarat = new QLineEdit(this);
+        inPrasyarat->setPlaceholderText("contoh: IF101 IF102 (kosongkan jika tidak ada)");
 
-    mk.semester = bacaAngka("Semester (1-8): ");
-    if (!semesterValid(mk.semester)) {
-        cout << "Semester harus 1 sampai 8.\n";
-        return;
-    }
+        if (modeEdit) {
+            inKode->setText(QString::fromStdString(awal->kode));
+            inKode->setReadOnly(true);   
+            inNama->setText(QString::fromStdString(awal->nama));
+            inSks->setValue(awal->sks);
+            inSmt->setValue(awal->semester);
+            QString pr = gabungPrasyarat(awal->prasyarat);
+            inPrasyarat->setText(pr == "-" ? "" : pr);
+        }
 
-    mk.prasyarat = bacaPrasyarat();
-    if (!prasyaratValid(data, mk.prasyarat)) return;   
+        QFormLayout* form = new QFormLayout();
+        form->addRow("Kode MK", inKode);
+        form->addRow("Nama MK", inNama);
+        form->addRow("SKS (1-6)", inSks);
+        form->addRow("Semester (1-8)", inSmt);
+        form->addRow("Prasyarat", inPrasyarat);
 
-    data.push_back(mk);                  
-    cout << "Mata kuliah berhasil ditambahkan.\n";
-}
+        QDialogButtonBox* tombol =
+            new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+        connect(tombol, &QDialogButtonBox::accepted, this, &FormMK::accept);
+        connect(tombol, &QDialogButtonBox::rejected, this, &FormMK::reject);
 
-//  EDIT MK
-void editMK(vector<MataKuliah>& data) {
-    string kode = bacaTeks("Kode MK yang diedit: ");
-    int idx = cariIndeksKode(data, kode);
-    if (idx == -1) {
-        cout << "Kode tidak ditemukan.\n";
-        return;
-    }
-
-    cout << "Data sekarang: ";
-    tampilkanSatu(data[idx]);
-    cout << "Masukkan data baru (kode tidak bisa diubah).\n";
-
-    string nama = bacaTeks("Nama MK baru: ");
-    if (nama.empty()) {
-        cout << "Nama tidak boleh kosong.\n";
-        return;
+        QVBoxLayout* layout = new QVBoxLayout(this);
+        layout->addLayout(form);
+        layout->addWidget(tombol);
     }
 
-    int sks = bacaAngka("SKS baru (1-6): ");
-    if (!sksValid(sks)) {
-        cout << "SKS harus 1 sampai 6.\n";
-        return;
+    MataKuliah hasil() const {
+        MataKuliah mk;
+        mk.kode = inKode->text().trimmed().toStdString();
+        mk.nama = inNama->text().trimmed().toStdString();
+        mk.sks = inSks->value();
+        mk.semester = inSmt->value();
+        mk.prasyarat = parsePrasyarat(inPrasyarat->text());
+        return mk;
     }
 
-    int smt = bacaAngka("Semester baru (1-8): ");
-    if (!semesterValid(smt)) {
-        cout << "Semester harus 1 sampai 8.\n";
-        return;
-    }
+    void accept() override {
+        MataKuliah mk = hasil();
+        QString err;
 
-    vector<string> pr = bacaPrasyarat();
-    if (!prasyaratValid(data, pr)) return;
+        if (mk.kode.empty()) {
+            err = "Kode tidak boleh kosong.";
+        } else if (!modeEdit && kodeSudahAda(dataRef, mk.kode)) {
+            err = QString("Kode %1 sudah ada.").arg(QString::fromStdString(mk.kode));
+        } else if (mk.nama.empty()) {
+            err = "Nama tidak boleh kosong.";
+        } else if (!sksValid(mk.sks)) {
+            err = "SKS harus 1 sampai 6.";
+        } else if (!semesterValid(mk.semester)) {
+            err = "Semester harus 1 sampai 8.";
+        } else if (!prasyaratValid(dataRef, mk.prasyarat, &err)) {
 
-    for (const string& p : pr) {
-        if (p == kode) {
-            cout << "Mata kuliah tidak boleh jadi prasyarat dirinya sendiri.\n";
+        } else {
+            for (const std::string& p : mk.prasyarat) {
+                if (p == mk.kode) {
+                    err = "Mata kuliah tidak boleh jadi prasyarat dirinya sendiri.";
+                    break;
+                }
+            }
+        }
+
+        if (!err.isEmpty()) {
+            QMessageBox::warning(this, "Input tidak valid", err);
             return;
         }
+        QDialog::accept();
     }
 
-    data[idx].nama = nama;
-    data[idx].sks = sks;
-    data[idx].semester = smt;
-    data[idx].prasyarat = pr;
-    cout << "Data berhasil diubah.\n";
+private:
+    const std::vector<MataKuliah>& dataRef;
+    bool modeEdit;
+    QLineEdit* inKode;
+    QLineEdit* inNama;
+    QSpinBox*  inSks;
+    QSpinBox*  inSmt;
+    QLineEdit* inPrasyarat;
+};
+
 }
 
-//  HAPUS MK
-void hapusMK(vector<MataKuliah>& data) {
-    string kode = bacaTeks("Kode MK yang dihapus: ");
-    int idx = cariIndeksKode(data, kode);
-    if (idx == -1) {
-        cout << "Kode tidak ditemukan.\n";
+MataKuliahTab::MataKuliahTab(std::vector<MataKuliah>* dataRef, QWidget* parent)
+    : QWidget(parent), data(dataRef) {
+    setupUI();
+    refreshTabel();
+}
+
+void MataKuliahTab::setupUI() {
+    QVBoxLayout* mainLayout = new QVBoxLayout(this);
+
+    tabel = new QTableWidget(this);
+    tabel->setColumnCount(5);
+    tabel->setHorizontalHeaderLabels({"Kode", "Nama Mata Kuliah", "SKS", "Semester", "Prasyarat"});
+    tabel->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    tabel->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tabel->setSelectionBehavior(QAbstractItemView::SelectRows);
+    tabel->setSelectionMode(QAbstractItemView::SingleSelection);
+
+    btnTambah = new QPushButton("Tambah", this);
+    btnEdit   = new QPushButton("Edit", this);
+    btnHapus  = new QPushButton("Hapus", this);
+    labelJumlah = new QLabel(this);
+
+    QHBoxLayout* barTombol = new QHBoxLayout();
+    barTombol->addWidget(labelJumlah);
+    barTombol->addStretch();
+    barTombol->addWidget(btnTambah);
+    barTombol->addWidget(btnEdit);
+    barTombol->addWidget(btnHapus);
+
+    mainLayout->addWidget(tabel, 1);
+    mainLayout->addLayout(barTombol);
+
+    connect(btnTambah, &QPushButton::clicked, this, &MataKuliahTab::onTambah);
+    connect(btnEdit,   &QPushButton::clicked, this, &MataKuliahTab::onEdit);
+    connect(btnHapus,  &QPushButton::clicked, this, &MataKuliahTab::onHapus);
+    connect(tabel, &QTableWidget::cellDoubleClicked, this, [this]() { onEdit(); });
+}
+
+void MataKuliahTab::refreshTabel() {
+    tabel->setRowCount(static_cast<int>(data->size()));
+    for (int i = 0; i < static_cast<int>(data->size()); i++) {
+        const MataKuliah& mk = (*data)[i];
+        tabel->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(mk.kode)));
+        tabel->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(mk.nama)));
+        tabel->setItem(i, 2, new QTableWidgetItem(QString::number(mk.sks)));
+        tabel->setItem(i, 3, new QTableWidgetItem(QString::number(mk.semester)));
+        tabel->setItem(i, 4, new QTableWidgetItem(gabungPrasyarat(mk.prasyarat)));
+    }
+    labelJumlah->setText(data->empty()
+        ? "Data kosong."
+        : QString("Daftar mata kuliah (%1)").arg(data->size()));
+}
+
+int MataKuliahTab::barisTerpilih() const {
+    return tabel->currentRow();  
+}
+
+void MataKuliahTab::onTambah() {
+    FormMK dlg(*data, nullptr, this);
+    if (dlg.exec() != QDialog::Accepted) return;
+
+    data->push_back(dlg.hasil());
+    refreshTabel();
+    emit dataBerubah();
+}
+
+void MataKuliahTab::onEdit() {
+    int idx = barisTerpilih();
+    if (idx < 0 || idx >= static_cast<int>(data->size())) {
+        QMessageBox::information(this, "Info", "Pilih mata kuliah yang mau diedit dulu.");
         return;
     }
 
-    for (const MataKuliah& mk : data) {
-        for (const string& p : mk.prasyarat) {
+    FormMK dlg(*data, &(*data)[idx], this);
+    if (dlg.exec() != QDialog::Accepted) return;
+
+    (*data)[idx] = dlg.hasil();
+    refreshTabel();
+    tabel->selectRow(idx);
+    emit dataBerubah();
+}
+
+void MataKuliahTab::onHapus() {
+    int idx = barisTerpilih();
+    if (idx < 0 || idx >= static_cast<int>(data->size())) {
+        QMessageBox::information(this, "Info", "Pilih mata kuliah yang mau dihapus dulu.");
+        return;
+    }
+
+    const std::string kode = (*data)[idx].kode;
+
+    for (const MataKuliah& mk : *data) {
+        for (const std::string& p : mk.prasyarat) {
             if (p == kode) {
-                cout << "Tidak bisa dihapus: " << kode
-                     << " adalah prasyarat " << mk.kode << ".\n";
+                QMessageBox::warning(this, "Tidak bisa dihapus",
+                    QString("%1 adalah prasyarat %2.")
+                        .arg(QString::fromStdString(kode), QString::fromStdString(mk.kode)));
                 return;
             }
         }
     }
 
-    data.erase(data.begin() + idx);
-    cout << "Mata kuliah berhasil dihapus.\n";
+    auto jawab = QMessageBox::question(this, "Hapus",
+        QString("Hapus mata kuliah %1?").arg(QString::fromStdString(kode)));
+    if (jawab != QMessageBox::Yes) return;
+
+    data->erase(data->begin() + idx);
+    refreshTabel();
+    emit dataBerubah();
 }
