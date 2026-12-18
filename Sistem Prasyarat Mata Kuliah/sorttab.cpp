@@ -1,3 +1,4 @@
+#include "sorting.h"
 #include "sorttab.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>

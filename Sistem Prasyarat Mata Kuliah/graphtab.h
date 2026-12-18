@@ -13,23 +13,23 @@ class QLineEdit;
 
 class GraphTab : public QWidget {
     Q_OBJECT
-    
-    public:
+
+public:
     explicit GraphTab(std::vector<MataKuliah>* kodeMK, QWidget* parent = nullptr);
 
-    public slots:
+public slots:
     void muatUlangPilihan();
+    void muatUrutan();   // isi daftar urutan topologis (dipanggil juga saat demo)
 
-    protected:
+protected:
     void showEvent(QShowEvent* event) override;
 
-    private slots:
+private slots:
     void onValidasiClicked();
     void onLihatPrasyarat();
 
-    private:
-    void muatUrutan();
-    std::vector <MataKuliah>* data;
+private:
+    std::vector<MataKuliah>* data;
 
     QListWidget* listurut;
     QLineEdit* editRencana;
@@ -38,7 +38,6 @@ class GraphTab : public QWidget {
     QComboBox* pilihPrasyarat;
     QPushButton* btnPrasyarat;
     QListWidget* listPrasyarat;
-
 };
 
 #endif

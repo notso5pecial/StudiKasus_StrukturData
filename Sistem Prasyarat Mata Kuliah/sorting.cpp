@@ -1,5 +1,11 @@
+
 #include "matakuliah.h"
+#include <iostream>
 #include <iomanip>
+#include <vector>
+#include <string>
+
+using namespace std;
 
 bool compareMultiKey(const MataKuliah& a, const MataKuliah& b) {
     if (a.semester != b.semester) {
@@ -100,35 +106,4 @@ void cetakData(const vector<MataKuliah>& data) {
              << setw(12) << gabungPr(mk.prasyarat) << endl;
     }
     cout << endl;
-}
-
-void menuSorting(vector<MataKuliah>& data) {
-    int pil;
-    do {
-        cout << "\n--- MENU SORTING ---\n";
-        cout << "1. Insertion Sort (Semester -> SKS)\n";
-        cout << "2. Merge Sort (Semester -> SKS)\n";
-        cout << "3. Urutkan berdasarkan kode\n";
-        cout << "0. Kembali\n";
-        pil = bacaAngka("Pilih: ");
-
-        if (pil == 1) {
-            vector<MataKuliah> salinan = data;
-            insertionSortMultiKey(salinan);
-            cout << "=== HASIL INSERTION SORT (Semester -> SKS) ===" << endl;
-            cetakData(salinan);
-        } else if (pil == 2) {
-            vector<MataKuliah> salinan = data;
-            if (!salinan.empty()) mergeSortMultiKey(salinan, 0, (int)salinan.size() - 1);
-            cout << "=== HASIL MERGE SORT (Semester -> SKS) ===" << endl;
-            cetakData(salinan);
-        } else if (pil == 3) {
-            vector<MataKuliah> salinan = data;
-            sortKodeForBinarySearch(salinan);
-            cout << "=== HASIL SORT BY KODE ===" << endl;
-            cetakData(salinan);
-        } else if (pil != 0) {
-            cout << "Menu tidak valid.\n";
-        }
-    } while (pil != 0);
 }

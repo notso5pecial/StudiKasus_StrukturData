@@ -6,6 +6,12 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <sstream>
+#include <vector>
+#include <string>
+#include <iostream>
+
+// Dibutuhkan karena kode di bawah memakai vector, string tanpa awalan std::
+using namespace std;
 
 struct HasilTopo {
     vector<string> urutan;   // urutan topologis (parsial kalau ada siklus)
@@ -13,11 +19,18 @@ struct HasilTopo {
     vector<string> terlibat; // matkul yang tersangkut siklus
 };
 
+// Hasil validasi rencana: logika hanya mengembalikan hasil,
+// yang menampilkan pesan adalah CLI (cout) atau GUI (QLabel).
+struct HasilValidasi {
+    bool valid;
+    string pesan;
+};
+
 class Graph {
 private:
     int n;
     vector<vector<int>> adj;   // adj[u]  = matkul yang butuh u sebagai prasyarat (u -> v)
-    vector<vector<int>> radj;  // radj[v] = prasyarat v 
+    vector<vector<int>> radj;  // radj[v] = prasyarat v
     vector<string> kode;
     unordered_map<string, int> idx;
 
@@ -67,37 +80,29 @@ public:
         return h;
     }
 
-    // Validasi rencana urutan pengambilan; alasan kegagalan dicetak
-    bool validasiRencana(const vector<string>& rencana) const {
+    // Validasi rencana urutan pengambilan; alasan kegagalan dikembalikan di .pesan
+    HasilValidasi validasiRencana(const vector<string>& rencana) const {
         unordered_map<string, int> posisi;
         for (int i = 0; i < (int)rencana.size(); i++) {
-            if (!idx.count(rencana[i])) {
-                cout << "Kode " << rencana[i] << " tidak ada di daftar.\n";
-                return false;
-            }
-            if (posisi.count(rencana[i])) {
-                cout << "Kode " << rencana[i] << " muncul lebih dari sekali.\n";
-                return false;
-            }
+            if (!idx.count(rencana[i]))
+                return {false, "Kode " + rencana[i] + " tidak ada di daftar."};
+            if (posisi.count(rencana[i]))
+                return {false, "Kode " + rencana[i] + " muncul lebih dari sekali."};
             posisi[rencana[i]] = i;
         }
         for (const string& k : rencana) {
             int v = idx.at(k);
             for (int u : radj[v]) {
-                if (!posisi.count(kode[u])) {
-                    cout << k << " butuh " << kode[u] << ", tapi belum ada di rencana.\n";
-                    return false;
-                }
-                if (posisi[kode[u]] > posisi[k]) {
-                    cout << k << " diambil sebelum prasyaratnya (" << kode[u] << ").\n";
-                    return false;
-                }
+                if (!posisi.count(kode[u]))
+                    return {false, k + " butuh " + kode[u] + ", tapi belum ada di rencana."};
+                if (posisi[kode[u]] > posisi[k])
+                    return {false, k + " diambil sebelum prasyaratnya (" + kode[u] + ")."};
             }
         }
-        return true;
+        return {true, "Rencana valid."};
     }
 
-    
+    // Prasyarat langsung (satu tingkat)
     vector<string> prasyaratLangsung(const string& k) const {
         vector<string> hasil;
         auto it = idx.find(k);
@@ -106,7 +111,7 @@ public:
         return hasil;
     }
 
-    
+    // Semua prasyarat (langsung + tidak langsung), BFS di graph terbalik
     vector<string> semuaPrasyarat(const string& k) const {
         vector<string> hasil;
         auto it = idx.find(k);
@@ -119,7 +124,7 @@ public:
             int v = q.front(); q.pop();
             for (int u : radj[v]) {
                 if (!visited[u]) {
-                    visited[u] = true;       // bukan push(visited[u])!
+                    visited[u] = true;
                     q.push(u);
                     hasil.push_back(kode[u]);
                 }
@@ -128,8 +133,6 @@ public:
         return hasil;
     }
 };
-
-// ===== Fungsi bantu & menu =====
 
 // Pakai di editMK: apakah perubahan prasyarat akan menimbulkan siklus?
 inline bool editMenimbulkanSiklus(const vector<MataKuliah>& data,
@@ -141,51 +144,4 @@ inline bool editMenimbulkanSiklus(const vector<MataKuliah>& data,
     return Graph(salinan).topologicalSort().adaSiklus;
 }
 
-inline void menuTopologicalSort(const vector<MataKuliah>& data) {
-    HasilTopo h = Graph(data).topologicalSort();
-    if (h.adaSiklus) {
-        cout << "Terdeteksi SIKLUS prasyarat! Matkul yang terlibat:\n";
-        for (const string& k : h.terlibat) cout << "  " << k << "\n";
-        return;
-    }
-    cout << "Urutan pengambilan yang valid:\n";
-    for (size_t i = 0; i < h.urutan.size(); i++)
-        cout << (i + 1) << ". " << h.urutan[i] << "\n";
-}
-
-inline void menuValidasiRencana(const vector<MataKuliah>& data) {
-    cout << "Masukkan rencana urutan kode MK (pisah spasi): ";
-    string baris;
-    getline(cin, baris);
-    stringstream ss(baris);
-    vector<string> rencana;
-    string k;
-    while (ss >> k) rencana.push_back(k);
-
-    if (Graph(data).validasiRencana(rencana))
-        cout << "Rencana VALID.\n";
-    else
-        cout << "Rencana TIDAK valid.\n";
-}
-
-// Menu graph: dipanggil dari main.cpp .
-void menuGraph(vector<MataKuliah>& data) {
-    int pil;
-    do {
-        cout << "\n--- MENU GRAPH DAN VALIDASI PRASYARAT ---\n";
-        cout << "1. Urutan pengambilan (topological sort + deteksi siklus)\n";
-        cout << "2. Validasi rencana urutan pengambilan\n";
-        cout << "0. Kembali\n";
-        pil = bacaAngka("Pilih: ");
-
-        if (pil == 1) {
-            menuTopologicalSort(data);
-        } else if (pil == 2) {
-            menuValidasiRencana(data);
-        } else if (pil != 0) {
-            cout << "Menu tidak valid.\n";
-        }
-    } while (pil != 0);
-}
-
-#
+#endif

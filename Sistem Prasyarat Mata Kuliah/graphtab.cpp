@@ -1,73 +1,80 @@
 #include "graphtab.h"
 #include "graph.h"
 
-#include<algorithm>
-#include<QPushButton>
-#include<QListWidget>
-#include<QLineEdit>
-#include<QLabel>
-#include<QComboBox>
-#include<QGroupBox>
-#include<QHBoxLayout>
-#include<QVBoxLayout>
-#include<MessageBox>
-#include<QRegularExprssion>
+#include <algorithm>
 
-GraphTab::Graphtab(std::vector<MataKuliah>* kodeMK, QWidget* parent)
-    : parent(parent), data(kodeMK)
-    {
-        listurut = new QListWidget;
-        auto* LayoutUrut = new QVBoxLayout;
-        LayoutUrut -> addWidget (listurut);
+#include <QComboBox>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QShowEvent>
+#include <QVBoxLayout>
 
-        auto* GroupUrut = new QGroupBox("Urutan Berdasarkan Topologi Sort");
-        GroupUrut -> setLayout(LayoutUrut);
+GraphTab::GraphTab(vector<MataKuliah>* kodeMK, QWidget* parent)
+    : QWidget(parent), data(kodeMK)
+{
+    // ---------- Kelompok 1: urutan topologis (hanya daftar) ----------
+    listurut = new QListWidget;
 
+    auto* layoutUrut = new QVBoxLayout;
+    layoutUrut->addWidget(listurut);
 
-        editRencana = new QLineEdit;
-        btnValidasi = new QPushButton("Validasi");
-        labelValidasi = new QLabel;
-        labelValidasi->setWordWrap(true);
+    auto* groupUrut = new QGroupBox("Urutan topologis");
+    groupUrut->setLayout(layoutUrut);
 
-        auto* LayoutValidasi = new QVBoxLayout;
-        LayoutValidasi -> addWidget(editRencana);
-        LayoutValidasi -> addWidget(btnValidasi);
-        LayoutValidasi -> addWidget(labelValidasi);
-        LayoutValidasi -> addStretch();
+    // ---------- Kelompok 2: validasi rencana ----------
+    editRencana = new QLineEdit;
+    editRencana->setPlaceholderText("IF101 IF201 IF301");
+    btnValidasi   = new QPushButton("Validasi");
+    labelValidasi = new QLabel;
+    labelValidasi->setWordWrap(true);
 
-        auto* GroupValidasi = new QGroupBox("Validasi Rencana");
-        GroupValidasi -> setLayout(LayoutValidasi);
+    auto* layoutValidasi = new QVBoxLayout;
+    layoutValidasi->addWidget(editRencana);
+    layoutValidasi->addWidget(btnValidasi);
+    layoutValidasi->addWidget(labelValidasi);
+    layoutValidasi->addStretch();
 
+    auto* groupValidasi = new QGroupBox("Validasi rencana");
+    groupValidasi->setLayout(layoutValidasi);
 
-        pilihPrasyarat = new QComboBox;
-        btnPrasyarat = new QPushButton("Lihat Prasyarat");
-        listPrasyarat = new QListWidget;
+    // ---------- Kelompok 3: prasyarat ----------
+    pilihPrasyarat = new QComboBox;
+    btnPrasyarat   = new QPushButton("Lihat prasyarat");
+    listPrasyarat  = new QListWidget;
 
-        auto* LayoutPrasyarat = new QVBoxLayout;
-        LayoutPrasyarat -> addWidget(pilihPrasyarat);
-        LayoutPrasyarat -> addWidget(btnPrasyarat);
-        LayoutPrasyarat -> addWidget(listPrasyarat);
+    auto* layoutPrasyarat = new QVBoxLayout;
+    layoutPrasyarat->addWidget(pilihPrasyarat);
+    layoutPrasyarat->addWidget(btnPrasyarat);
+    layoutPrasyarat->addWidget(listPrasyarat);
 
-        auto* GroupPrasyarat = new QGroupBox("Mata Kuliah Prasyarat");
-        GroupPrasyarat -> setLayout(LayoutPrasyarat);
+    auto* groupPrasyarat = new QGroupBox("Prasyarat");
+    groupPrasyarat->setLayout(layoutPrasyarat);
 
-        
+    // ---------- Susun tiga kelompok berdampingan ----------
+    auto* layoutUtama = new QHBoxLayout(this);
+    layoutUtama->addWidget(groupUrut);
+    layoutUtama->addWidget(groupValidasi);
+    layoutUtama->addWidget(groupPrasyarat);
 
-        auto* LayoutUtama = new QHBoxLayout(this);
-        LayoutUtama -> addWidget(GroupUrut);
-        LayoutUtama -> addWidget(GroupValidasi);
-        LayoutUtama -> addWidget(GroupPrasyarat);
+    // ---------- Sambungkan tombol ke fungsi ----------
+    connect(btnValidasi,  &QPushButton::clicked, this, &GraphTab::onValidasiClicked);
+    connect(btnPrasyarat, &QPushButton::clicked, this, &GraphTab::onLihatPrasyarat);
+    // Tekan Enter di kolom rencana = klik tombol Validasi
+    connect(editRencana,  &QLineEdit::returnPressed, this, &GraphTab::onValidasiClicked);
 
-        connect(btnValidasi, &QPushButton::clicked, this, &GraphTab::onValidasiClicked);
-        connect(btnPrasyarat, &QPushButton::clicked, this, &GraphTab::onLihatPrasyarat);
-        connect(editRencana, &QLineEdit::returnPressed, this, &GraphTab::onValidasiClicked);
+    muatUlangPilihan();   // isi dropdown
+    muatUrutan();         // isi daftar urutan sejak awal
+}
 
-        muatUlangPilihan();
-        muatUrutan();
-    }
-
-void GraphTab::muatUrutan(QShowEvent* event){
-    QWidget::showEvent(event);
+// Dipanggil Qt setiap kali tab ini tampil -> daftar urutan selalu segar
+void GraphTab::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);   // perilaku bawaan, jangan dihapus
     muatUrutan();
 }
 

@@ -1,3 +1,4 @@
+#include "search.h"
 #include "searchtab.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>

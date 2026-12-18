@@ -1,8 +1,14 @@
+
 #include "matakuliah.h"
 #include <algorithm>
 #include <cctype>
 #include <iomanip>
 #include <set>
+#include <iostream>
+#include <vector>
+#include <string>
+
+using namespace std;
 
 static string kecil(string s) {
     for (char& c : s) c = tolower((unsigned char)c);
@@ -116,45 +122,4 @@ void laporanPerbandingan(const vector<MataKuliah>& data) {
     cout << left << setw(8) << "Total"
          << setw(12) << totalLinear << setw(12) << totalBinary << "\n";
     cout << "(Jumlah perbandingan untuk mencari setiap kode sekali)\n";
-}
-
-void menuSearching(vector<MataKuliah>& data) {
-    int pil;
-    do {
-        cout << "\n--- MENU SEARCHING ---\n";
-        cout << "1. Cari berdasarkan nama (linear, partial)\n";
-        cout << "2. Cari berdasarkan kode (binary search)\n";
-        cout << "3. Query prasyarat mata kuliah\n";
-        cout << "4. Laporan perbandingan linear vs binary\n";
-        cout << "0. Kembali\n";
-        pil = bacaAngka("Pilih: ");
-
-        if (pil == 1) {
-            string kw = bacaTeks("Kata kunci nama: ");
-            int cmp = 0;
-            vector<MataKuliah> hasil = linearSearchNama(data, kw, cmp);
-            if (hasil.empty()) cout << "Tidak ditemukan.\n";
-            for (const MataKuliah& mk : hasil) tampilkanSatu(mk);
-            cout << "Perbandingan: " << cmp << "\n";
-
-        } else if (pil == 2) {
-            string kode = bacaTeks("Kode MK: ");
-            vector<MataKuliah> terurut = salinanTerurut(data);
-            int cmp = 0;
-            int idx = binarySearchKode(terurut, kode, cmp);
-            if (idx == -1) cout << "Tidak ditemukan.\n";
-            else tampilkanSatu(terurut[idx]);
-            cout << "Perbandingan: " << cmp << "\n";
-
-        } else if (pil == 3) {
-            string kode = bacaTeks("Kode MK: ");
-            tampilkanPrasyarat(data, kode);
-
-        } else if (pil == 4) {
-            laporanPerbandingan(data);
-
-        } else if (pil != 0) {
-            cout << "Menu tidak valid.\n";
-        }
-    } while (pil != 0);
 }
